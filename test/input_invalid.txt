@@ -1,0 +1,50 @@
+entradas:
+
+number_of_coders (int) >= 1
+time_to_burnout (int) >= 1
+time_to_compile (int) >= 1
+time_to_debug (int) >= 1
+time_to_refactor (int) >= 1
+number_of_compiles_required (int) >= 1
+dongle_cooldown (int) >= 0
+scheduler (str) == fifo || == edf
+
+testes:
+
+valido =        ./codexion 4 1000 200 100 150 5 50 edf
+                ./codexion "4 1000 200 100 150 5 50 edf"
+
+invalidos =     ./codexion 0 1000 200 100 150 5 50 edf
+                ./codexion a2 1000 200 100 150 5 50 edf
+                ./codexion -1 1000 200 100 150 5 50 edf
+
+                ./codexion 4 0 200 100 150 5 50 edf
+                ./codexion 4 -1000 200 100 150 5 50 edf
+                ./codexion 4 abc 200 100 150 5 50 edf
+
+                ./codexion 4 1000 0 100 150 5 50 edf
+                ./codexion 4 1000 -200 100 150 5 50 edf
+                ./codexion 4 1000 a42 100 150 5 50 edf
+
+                ./codexion 4 1000 200 0 150 5 50 edf
+                ./codexion 4 1000 200 1c00 150 5 50 edf
+                ./codexion 4 1000 200 -100 150 5 50 edf
+
+                ./codexion 4 1000 200 100 0 5 50 edf
+                ./codexion 4 1000 200 100 abc 5 50 edf
+                ./codexion 4 1000 200 100 -150 5 50 edf
+
+                ./codexion 4 1000 200 100 150 0 50 edf
+                ./codexion 4 1000 200 100 150 abc 50 edf
+                ./codexion 4 1000 200 100 150 0 -50 edf
+
+                ./codexion 4 1000 200 100 150 5 -1 edf
+                ./codexion 4 1000 200 100 150 5 5ab0 edf
+
+                ./codexion 4 1000 200 100 150 5 50 abc
+
+                ./codexion 4
+                ./codexion 4 edf
+                ./codexion "4 1000 200 100 150 5 50 edf"
+
+teste visual: https://codexion-visualizer.sacha-dev.me/
