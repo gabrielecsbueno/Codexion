@@ -1,254 +1,301 @@
-*Este proyecto ha sido creado como parte del currículo de 42 por [gabde-so](https://profile-v3.intra.42.fr/users/gabde-so)*
+<div align="center">
 
-# 1. Descripción
+# 🧵 Codexion
 
-> Objetivo: simular el uso compartido de recursos sin deadlocks, trabajando con hilos y mutexes
+### Goal: simulate resource sharing without deadlocks, working with threads and mutexes
 
-## 1.1. Escenario
+<br>
 
-El proyecto se centra en la simulación de una sala de programadores (coders) que comparten recursos escasos sin bloquear el sistema ni dejar que alguien sufra burnout.
+<img src="https://skillicons.dev/icons?i=c,linux" height="48" alt="C and Linux">
 
-El escenario es el siguiente: varios coders están sentados en una mesa circular y en el centro hay un Compilador Cuántico compartido. En esa mesa cada coder pasa continuamente por las fases **Compilar -> Depurar -> Refactorizar**. Para poder compilar, el coder necesita sujetar 2 dongles USB al mismo tiempo (uno en la mano izquierda y otro en la derecha), pero solo hay 1 dongle colocado entre cada par de vecinos de la mesa.
+![pthreads](https://img.shields.io/badge/pthreads-POSIX-blue?style=flat-square)
+![Schedulers](https://img.shields.io/badge/schedulers-fifo_%C2%B7_edf-8A2BE2?style=flat-square)
+![Flags](https://img.shields.io/badge/cc-Wall_Wextra_Werror_pthread-A42E2B?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Linux_%C2%B7_macOS-lightgrey?style=flat-square&logo=linux&logoColor=white)
 
-Cuando el coder termina de compilar, deja ambos dongles de vuelta en la mesa y empieza a depurar, y después de eso empieza a refactorizar. La simulación se detiene cuando un coder sufre burnout por falta de compilación, o cuando todos los coders completan el número de compilaciones exigido.
+**English** · [Español](README.es.md) · [Português](README.pt.md)
 
-Los coders no se comunican entre sí, por lo que no saben si otro coder está a punto de sufrir burnout. Por eso hay un monitor que los analiza.
+</div>
 
-## 1.2. Estructura del Proyecto
+---
+
+## 📌 Description
+
+> Goal: simulate resource sharing without deadlocks, working with threads and mutexes
+
+**Language:** C
+
+---
+
+### 🎭 Scenario
+
+The project focuses on simulating a room of programmers (coders) sharing scarce resources without locking up the system or letting anyone burn out.
+
+The scenario is the following: several coders are sitting at a round table and in the center there is a shared Quantum Compiler. At that table each coder continuously goes through the phases **Compile -> Debug -> Refactor**. In order to compile, a coder needs to hold 2 USB dongles at the same time (one in the left hand and one in the right), but there is only 1 dongle placed between each pair of neighbors at the table.
+
+When a coder finishes compiling, they put both dongles back on the table and start debugging, and after that they start refactoring. The simulation stops when a coder burns out from lack of compiling, or when all the coders complete the required number of compiles.
+
+The coders do not communicate with each other, so they do not know whether another coder is about to burn out. That is why there is a monitor that watches the coders.
+
+---
+
+### 🏗️ Project Structure
 
 ```bash
 codexion/
 ├── Makefile
-├── README.md
 ├── inc/
 │   └── codexion.h
-└── src/
-    ├── core/
-    │   ├── main.c
-    │   ├── parse.c
-    │   ├── time_utils.c
-    │   ├── init.c
-    │   ├── state.c
-    │   └── coder_state.c
-    ├── heap/
-    │   ├── heap.c
-    │   ├── heap_ops.c
-    │   ├── heap_sift.c
-    │   └── cmp.c
-    ├── threads/
-    │   ├── log.c
-    │   ├── routine.c
-    │   └── monitor.c
-    └── sync/
-        ├── dongle.c
-        ├── dongle_ops.c
-        └── cleanup.c
+├── src/
+│   ├── core/
+│   │   ├── main.c
+│   │   ├── parse.c
+│   │   ├── time_utils.c
+│   │   ├── init.c
+│   │   ├── state.c
+│   │   └── coder_state.c
+│   ├── heap/
+│   │   ├── heap.c
+│   │   ├── heap_ops.c
+│   │   ├── heap_sift.c
+│   │   └── cmp.c
+│   ├── threads/
+│   │   ├── log.c
+│   │   ├── routine.c
+│   │   └── monitor.c
+│   └── sync/
+│       ├── dongle.c
+│       ├── dongle_ops.c
+│       └── cleanup.c
+│
+├── README.md         # English
+├── README.es.md      # Español
+└── README.pt.md      # Português
 ```
 
-### 1.2.1. Core e Inicialización ( src/core/ )
+#### ⚙️ Core and Initialization ( src/core/ )
 
-- `src/core/main.c`: Punto de entrada del programa. Coordina la secuencia global: parsing de los argumentos -> inicialización del programa -> lanzamiento de los hilos -> espera a que terminen -> liberación de recursos.
+- **`src/core/main.c`** — Program entry point. Coordinates the overall sequence: argument parsing -> program initialization -> thread launch -> waiting for them to finish -> resource release.
+- **`src/core/parse.c`** — Validation and conversion of the 8 input arguments.
+- **`src/core/time_utils.c`** — Time utility functions in milliseconds.
+- **`src/core/init.c`** — Memory allocation and initialization of the main structures and their respective mutexes.
+- **`src/core/state.c`** — Mutex-protected getters and setters to control the simulation state and signal the threads to stop.
+- **`src/core/coder_state.c`** — Getters and setters protected by the coder's mutex for the compile counter and the instant of the last compile.
 
-- `src/core/parse.c`: Validación y conversión de los 8 argumentos de entrada.
+#### 🗃️ Priority Queue / Heap ( src/heap/ )
 
-- `src/core/time_utils.c`: Funciones utilitarias de tiempo en milisegundos.
+- **`src/heap/heap.c`** — Initialization, destruction and inspection functions for the min-heap of requests.
+- **`src/heap/heap_ops.c`** — Insertion and removal operations on the heap.
+- **`src/heap/heap_sift.c`** — Reordering of the nodes in the heap array and swapping of positions.
+- **`src/heap/cmp.c`** — Deterministic comparators for the FIFO and EDF schedulers with tie-breaking by ID.
 
-- `src/core/init.c`: Asignación de memoria e inicialización de las estructuras principales y de sus respectivos mutexes.
+#### 🧵 Coder Threads and Logs ( src/threads/ )
 
-- `src/core/state.c`: Getters y setters protegidos por mutex para controlar el estado de la simulación y señalar la parada de los hilos.
+- **`src/threads/log.c`** — Unified, mutex-protected output function to guarantee that state change messages come out serialized without interleaving of lines.
+- **`src/threads/routine.c`** — Life cycle of the coder thread, running the *compile -> debug -> refactor* phases and the start barrier to synchronize the beginning.
+- **`src/threads/monitor.c`** — Independent monitoring thread responsible for checking whether some coder has *burned out* or whether all of them have reached the required number of compiles.
 
-- `src/core/coder_state.c`: Getters y setters protegidos por el mutex del coder para el contador de compilaciones y el instante de la última compilación.
+#### 🔒 Synchronization ( src/sync/ )
 
-### 1.2.2. Cola de Prioridad / Heap ( src/heap/ )
+- **`src/sync/dongle.c`** — Access management and arbitration of the USB dongles with mutexes and condition variables.
+- **`src/sync/dongle_ops.c`** — Acquisition and release of a coder's pair of dongles, always in increasing order of `id`.
+- **`src/sync/cleanup.c`** — Destruction of the mutexes/cond vars and complete release of the allocated memory, including the handling of partial failures.
 
-- `src/heap/heap.c`: Funciones de inicialización, destrucción e inspección del min-heap de peticiones.
+---
 
-- `src/heap/heap_ops.c`: Operaciones de inserción y eliminación en el heap.
+### 🚧 Blocking cases handled
 
-- `src/heap/heap_sift.c`: Reorganización de los nodos en el array del heap e intercambio de posiciones.
-
-- `src/heap/cmp.c`: Comparadores deterministas para los planificadores FIFO y EDF con desempate por ID.
-
-### 1.2.3. Hilos de Coders y Logs ( src/threads/ )
-
-- `src/threads/log.c`: Función de salida unificada y protegida por mutex para garantizar que los mensajes de cambio de estado salgan serializados sin entrelazado de líneas.
-
-- `src/threads/routine.c`: Ciclo de vida del hilo del coder, que ejecuta las fases *compile -> debug -> refactor* y la barrera de arranque para sincronizar el inicio.
-
-- `src/threads/monitor.c`: Hilo de monitorización independiente, responsable de verificar si algún coder ha sufrido *burnout* o si todos han alcanzado el número necesario de compilaciones.
-
-### 1.2.4. Sincronización ( src/sync/ )
-
-- `src/sync/dongle.c`: Gestión de acceso y arbitraje de los dongles USB con mutex y variables de condición.
-
-- `src/sync/dongle_ops.c`: Adquisición y liberación del par de dongles de un coder, siempre en orden creciente de `id`.
-
-- `src/sync/cleanup.c`: Destrucción de los mutexes/cond vars y liberación completa de la memoria asignada, incluyendo el tratamiento de fallos parciales.
-
-## 1.3. Casos de bloqueo gestionados - Blocking cases handled
-
-| Problema | Cómo se ha tratado |
+| Problem | How it was handled |
 | --- | --- |
-| **Deadlock** (espera circular de Coffman) | Los dongles se adquieren siempre en orden creciente de `id`, nunca en el orden izquierda/derecha. Sin ciclo de espera, no hay deadlock. |
-| **Retención y espera** (*hold and wait*) | El coder registra **ambas** peticiones antes de esperar por cualquiera de ellas, por lo que el arbitraje decide el orden en vez de que cada coder retenga un dongle y bloquee al vecino. |
-| **Inanición** (*starvation*) | Cada dongle tiene una cola de prioridad (min-heap) con política `fifo` o `edf`, así que nadie se adelanta a quien ya esperaba. Un retardo de 10 ms en el arranque de los coders pares evita que la primera ronda se convierta en una fila india. |
-| **Cooldown** | Al liberarlo, el dongle guarda `free_at_ms = now + cooldown`. Quien espera usa `pthread_cond_timedwait` hasta ese instante, en vez de consultar el reloj en un bucle. |
-| **Burnout** | Un hilo monitor recorre los coders cada 1 ms comparando `now - last_compile_start` con el `time_to_burnout`, bien dentro de la tolerancia de 10 ms exigida. |
-| **Log entrelazado** | Todo mensaje sale de una única función, bajo el `log_mutex`. Ninguna línea se mezcla con otra, y nada se imprime después del fin de la simulación, excepto el propio `burned out`. |
-| **Aviso perdido** (*lost wakeup*) | Todo `pthread_cond_broadcast` ocurre con el mutex del dongle bloqueado, incluido el del monitor al declarar el burnout. Así ningún coder se duerme justo después de un aviso que debería haberlo despertado. |
-| **Despertar espurio** | La espera está siempre dentro de un `while` que reevalúa el predicado, nunca de un `if`. |
-| **Caso `n == 1`** | Con un único dongle el segundo nunca existe, así que el coder espera de forma pasiva en una variable de condición hasta que el monitor declara el burnout, sin espera activa y sin bloquear el programa. |
-| **Cierre** | La bandera `simulation_over` se comprueba dentro de las esperas y de los sleeps, por lo que la simulación se detiene en el instante del burnout en vez de aguardar el fin de los tiempos ya iniciados. |
+| **Deadlock** (Coffman's circular wait) | The dongles are always acquired in increasing order of `id`, never in left/right order. With no wait cycle, there is no deadlock. |
+| **Hold and wait** | The coder registers **both** requests before waiting on either of them, so the arbitration decides the order instead of each coder holding one dongle and blocking their neighbor. |
+| **Starvation** | Each dongle has a priority queue (min-heap) with a `fifo` or `edf` policy, so nobody cuts ahead of whoever was already waiting. A 10 ms delay on the start of the even coders keeps the first round from turning into a single file line. |
+| **Cooldown** | On release, the dongle records `free_at_ms = now + cooldown`. Whoever waits uses `pthread_cond_timedwait` until that instant, instead of polling the clock in a loop. |
+| **Burnout** | A monitor thread sweeps the coders every 1 ms comparing `now - last_compile_start` against the `time_to_burnout`, well within the required 10 ms tolerance. |
+| **Interleaved log** | Every message comes out of a single function, under the `log_mutex`. No line mixes with another, and nothing is printed after the end of the simulation, except `burned out` itself. |
+| **Lost wakeup** | Every `pthread_cond_broadcast` happens with the dongle's mutex locked, including the monitor's one when it declares the burnout. That way no coder falls asleep right after a notification that should have woken them up. |
+| **Spurious wakeup** | The wait is always inside a `while` that re-evaluates the predicate, never an `if`. |
+| **`n == 1` case** | With a single dongle the second one never exists, so the coder waits passively on a condition variable until the monitor declares the burnout, without busy waiting and without hanging the program. |
+| **Shutdown** | The `simulation_over` flag is checked inside the waits and the sleeps, so the simulation stops at the instant of the burnout instead of waiting for the end of the times already started. |
 
-## 1.4. Mecanismos de sincronización de hilos - Thread synchronization mechanisms
+---
 
-- `pthread_mutex_t` — hay un mutex por dato compartido, nunca un mutex general: cuatro en la `t_table` (`stop_lock` para la bandera de parada, `log_mutex` para la salida, `ready_lock` para el arranque y `seq_lock` para el contador de llegada), uno por coder (que protege `last_compile_start` y `compiles_done`) y uno por dongle (que protege el dueño, el cooldown y la cola). Como cada dongle tiene su propio mutex, los coders en lados opuestos de la mesa no compiten entre sí.
+### 🔗 Thread synchronization mechanisms
 
-- `pthread_cond_t` — hay una variable de condición por dongle, donde los coders esperan de forma pasiva en vez de consultar el reloj en un bucle. Usamos `pthread_cond_wait` cuando el dongle está ocupado y `pthread_cond_timedwait` cuando está libre pero en cooldown, despertando en el instante exacto de `free_at_ms`. El aviso es siempre `broadcast` y nunca `signal`, porque varios coders pueden esperar por el mismo dongle con predicados diferentes, y despertar solo a uno dejaría el predicado correcto sin respuesta.
+- **`pthread_mutex_t`** — there is one mutex per shared piece of data, never a general mutex: four in the `t_table` (`stop_lock` for the stop flag, `log_mutex` for the output, `ready_lock` for the start and `seq_lock` for the arrival counter), one per coder (protecting `last_compile_start` and `compiles_done`) and one per dongle (protecting the owner, the cooldown and the queue). Since each dongle has its own mutex, coders on opposite sides of the table do not compete with each other.
 
-- Evento de arranque — la bandera `ready`, protegida por el `ready_lock`, funciona como una barrera de inicio: cada hilo espera por ella antes de disputar cualquier dongle. Esto garantiza que el cronómetro del burnout solo empiece después de que todos los hilos existan, lo que importa cuando la creación de 200 hilos lleva algunas decenas de milisegundos.
+- **`pthread_cond_t`** — there is one condition variable per dongle, where the coders wait passively instead of polling the clock in a loop. We use `pthread_cond_wait` when the dongle is busy and `pthread_cond_timedwait` when it is free but in cooldown, waking up at the exact instant of `free_at_ms`. The notification is always `broadcast` and never `signal`, because several coders may wait on the same dongle with different predicates, and waking only one of them would leave the right predicate unanswered.
 
-- Cómo se evitan las condiciones de carrera — ningún campo compartido se lee ni se escribe fuera de su mutex, y todo acceso pasa por una función de acceso (`sim_is_over`, `get_compiles_done`, `next_seq`, entre otras). Quien bloquea es siempre quien toca el dato directamente, así que el llamador nunca bloquea de nuevo — bloquear dos veces un mutex no recursivo bloquearía el propio hilo. La espera está siempre dentro de un `while` que reevalúa el predicado, nunca de un `if`.
+- **Start event** — the `ready` flag, protected by the `ready_lock`, works as a start barrier: each thread waits on it before contending for any dongle. This guarantees that the burnout timer only starts after all the threads exist, which matters when creating 200 threads takes a few tens of milliseconds.
 
-- Comunicación coder ↔ monitor — ambos lados no intercambian mensajes, solo comparten estado protegido. El coder escribe `last_compile_start` bajo su propio mutex al empezar a compilar; el monitor lee ese mismo campo bajo el mismo mutex en cada barrido. Al detectar el burnout, el monitor escribe `simulation_over` bajo el `stop_lock` y hace `broadcast` en todos los dongles, cada uno con su mutex bloqueado, para que ningún coder siga durmiendo. Los coders, por su parte, consultan esa bandera dentro de las esperas y de los sleeps, y terminan por sí solos.
+- **How race conditions are avoided** — no shared field is read or written outside its mutex, and every access goes through an accessor function (`sim_is_over`, `get_compiles_done`, `next_seq`, among others). Whoever locks is always whoever touches the data directly, so the caller never locks again — locking a non-recursive mutex twice would hang the thread itself. The wait is always inside a `while` that re-evaluates the predicate, never an `if`.
 
-## 1.5. Política de planificación
+- **Coder ↔ monitor communication** — the two sides do not exchange messages, they only share protected state. The coder writes `last_compile_start` under its own mutex when it starts compiling; the monitor reads that same field under the same mutex on every sweep. On detecting the burnout, the monitor writes `simulation_over` under the `stop_lock` and broadcasts on all the dongles, each one with its mutex locked, so that no coder keeps sleeping. The coders, in turn, check that flag inside the waits and the sleeps, and finish on their own.
 
-**FIFO**: ordena por `seq` (secuencia por orden de llegada) creciente. Como `seq` es único y monotónico, nunca hay empate — la política es determinista de forma gratuita.
+---
 
-**EDF** (*Earliest Deadline First*): ordena por `deadline` creciente. Aquí sí es posible el empate, porque dos coders pueden haber empezado a compilar en el mismo milisegundo. Para que la política sea *fully deterministic*, el desempate sigue tres criterios:
+### 🧮 Scheduling policy
 
-1. Menor `deadline`
-2. En caso de empate, menor `seq` — quien pidió primero
-3. En caso de nuevo empate, menor `coder_id`
+**FIFO**: sorts by increasing `seq` (sequence by order of arrival). Since `seq` is unique and monotonic, there is never a tie — the policy is deterministic for free.
 
-El `deadline` de un coder cambia en cada compilación. Se calcula en el momento de la petición (`last_compile_start + time_to_burnout`), por lo que la petición entra en la cola ya con el valor correcto y no cambia mientras espera.
+**EDF** (*Earliest Deadline First*): sorts by increasing `deadline`. Here a tie is possible, because two coders may have started compiling in the same millisecond. For the policy to be *fully deterministic*, the tie-breaking follows three criteria:
 
-# 2. Instrucciones
+1. Lowest `deadline`
+2. In case of a tie, lowest `seq` — whoever asked first
+3. In case of another tie, lowest `coder_id`
 
-## 2.1. Compilación
+A coder's `deadline` changes on every compile. It is computed at request time (`last_compile_start + time_to_burnout`), so the request enters the queue already with the right value and does not change while it waits.
+
+---
+
+## 🚀 Instructions
+
+### 🔨 Compilation
 
 ```bash
 make
 ```
 
-## 2.2. Ejecución
+---
+
+### ▶️ Execution
 
 ```bash
 ./codexion <number_of_coders> <time_to_burnout> <time_to_compile> <time_to_debug> <time_to_refactor> <number_of_compiles_required> <dongle_cooldown> <scheduler>
 ```
 
-- number_of_coders:
-    - Número de personas/coders que programan y también el número de dongles
-    - De tipo `int` >= 1
+- **`number_of_coders`**
+    - Number of people/coders who program and also the number of dongles
+    - Of type `int` >= 1
 
-- time_to_burnout:
-    - Tiempo máximo que un coder puede estar sin **empezar** a compilar
-    - Contado desde el inicio de su última compilación, o desde el inicio de la simulación. Si ese tiempo se agota, el coder sufre burnout y la simulación termina
-    - De tipo `int` (en milisegundos) >= 1
+- **`time_to_burnout`**
+    - Maximum time a coder can go without **starting** to compile
+    - Counted from the start of their last compile, or from the start of the simulation. If that time runs out, the coder burns out and the simulation ends
+    - Of type `int` (in milliseconds) >= 1
 
-- time_to_compile:
-    - Tiempo que un coder tarda en compilar
-    - Durante ese tiempo, debe sujetar dos dongles
-    - De tipo `int` (en milisegundos) >= 1
+- **`time_to_compile`**
+    - Time a coder takes to compile
+    - During that time, they must hold two dongles
+    - Of type `int` (in milliseconds) >= 1
 
-- time_to_debug:
-    - Tiempo que un coder tarda en depurar
-    - De tipo `int` (en milisegundos) >= 1
+- **`time_to_debug`**
+    - Time a coder takes to debug
+    - Of type `int` (in milliseconds) >= 1
 
-- time_to_refactor:
-    - Tiempo que un coder tarda en refactorizar
-    - De tipo `int` (en milisegundos) >= 1
+- **`time_to_refactor`**
+    - Time a coder takes to refactor
+    - Of type `int` (in milliseconds) >= 1
 
-- number_of_compiles_required:
-    - Número de ciclos que cada coder debe cumplir
-    - De tipo `int` >= 1
+- **`number_of_compiles_required`**
+    - Number of cycles each coder must complete
+    - Of type `int` >= 1
 
-- dongle_cooldown:
-    - Tiempo que un dongle queda indisponible, para enfriamiento, después de ser liberado por un coder
-    - De tipo `int` (en milisegundos) >= 0
+- **`dongle_cooldown`**
+    - Time a dongle stays unavailable, to cool down, after being released by a coder
+    - Of type `int` (in milliseconds) >= 0
 
-- scheduler:
-    - Política de arbitraje usada por cada dongle para decidir quién lo obtiene cuando más de una persona lo solicita
-    - De tipo:
-        - `fifo` (*First In, First Out*): el dongle se concede al coder que lo solicitó primero
-        - `edf` (*Earliest Deadline First*): el dongle se concede al coder que está más cerca del burnout (deadline = last_compile_start + time_to_burnout)
+- **`scheduler`**
+    - Arbitration policy used by each dongle to decide who gets it when more than one person requests it
+    - Of type:
+        - `fifo` (*First In, First Out*): the dongle is granted to the coder who requested it first
+        - `edf` (*Earliest Deadline First*): the dongle is granted to the coder who is closest to burnout (deadline = last_compile_start + time_to_burnout)
 
-Cualquier entrada inválida — número de argumentos distinto de 8, valor negativo, valor no entero o scheduler distinto de `fifo` y `edf` — hace que el programa escriba `Error` en la salida de error y termine con código 1.
+> ⚠️ Any invalid input — a number of arguments other than 8, a negative value, a non-integer value or a scheduler other than `fifo` and `edf` — makes the program write `Error` to the error output and exit with code 1.
 
-## 2.3. Ejemplos
+---
 
-Nivel 1:
+### 🧪 Examples
+
+**Level 1:**
 
 ```bash
 ./codexion 5 800 200 200 100 5 0 fifo
 ./codexion 5 800 200 200 100 5 0 fifo | grep -c "comp"
 ```
-> Pasa: nadie sufre burnout y los 5 coders completan las 5 compilaciones.
+> Passes: nobody burns out and the 5 coders complete the 5 compiles.
 
 ```bash
 ./codexion 2 400 100 100 100 10 0 edf
 ```
-> Pasa: los 2 coders se alternan y completan las 10 compilaciones.
+> Passes: the 2 coders alternate and complete the 10 compiles.
 
-Nivel 2:
+**Level 2:**
 
 ```bash
 ./codexion 5 800 200 200 100 7 60 fifo
 ```
-> Pasa: el cooldown de 60 ms se respeta y aún hay margen en el plazo.
+> Passes: the 60 ms cooldown is respected and there is still slack in the deadline.
 
 ```bash
 ./codexion 200 800 200 200 100 5 0 edf
 ```
-> Pasa: 200 hilos sin deadlock y sin entrelazado de líneas en el log.
+> Passes: 200 threads without deadlock and without interleaving of lines in the log.
 
-Nivel 3:
+**Level 3:**
 
 ```bash
 ./codexion 1 800 200 200 100 5 0 fifo
 ```
-> No pasa: con 1 dongle el coder espera el segundo para siempre y sufre burnout en ~800 ms.
+> Does not pass: with 1 dongle the coder waits for the second one forever and burns out in ~800 ms.
 
 ```bash
 ./codexion 4 310 200 100 10 5 0 edf
 ```
-> No pasa: el ciclo de 310 ms no deja margen en el plazo y alguien sufre burnout en ~310 ms.
+> Does not pass: the 310 ms cycle leaves no margin in the deadline and someone burns out in ~310 ms.
 
 ```bash
 ./codexion 5 800 200 200 100 5 300 fifo
 ```
-> No pasa: el ciclo de 500 ms más 300 ms de cooldown supera el plazo de 800 ms.
+> Does not pass: the 500 ms cycle plus 300 ms of cooldown overruns the 800 ms deadline.
 
-Verificar diferencia:
+**Check the difference:**
 
 ```bash
 ./codexion 15 350 200 200 100 5 0 fifo > fifo.txt
 ./codexion 15 350 200 200 100 5 0 edf > edf.txt
 ```
 
-## 2.4. Verificar fugas de memoria
+---
+
+### 🧯 Check for memory leaks
 
 ```bash
-valgrind --leak-check=full <ejecucion>
-valgrind --tool=helgrind <ejecucion>
+valgrind --leak-check=full <execution>
+valgrind --tool=helgrind <execution>
 ```
 
-# 3. Recursos
+---
 
-## 3.1. Documentación y enlaces útiles
+## 📚 Resources
+
+### 🔖 Documentation and useful links
 
 - [Threads na linguagem C](https://dev.to/pliniohr/threads-na-linguagem-c-598k)
 - [Programação de Threads POSIX](https://hpc-tutorials.llnl.gov/posix/#note-this-tutorial-is-no-longer-supported-it-remains-for-archival-purposes)
 - [Programa C para implementar o Binary Heap](https://www.geeksforgeeks.org/c/c-program-to-implement-binary-heap/)
 - [Implement Heap in C](https://ssojet.com/data-structures/implement-heap-in-c#heap-data-structure-fundamentals-in-c)
 
-- Libros, artículos y textos
-    - The Linux Programming Interface, Kerrisk
-    - Operating Systems: Three Easy Pieces (OSTEP), Remzi H. Arpaci-Dusseau y Andrea C. Arpaci-Dusseau
-    - Texto original del Problema de los Filósofos Comensales, Hierarchical ordering of sequential processes — Edsger W. Dijkstra (1971)
-    - System Deadlocks — E. G. Coffman Jr. (1971)
+**Books, articles and texts**
 
-## 3.2. Uso de la IA
+- The Linux Programming Interface, Kerrisk
+- Operating Systems: Three Easy Pieces (OSTEP), Remzi H. Arpaci-Dusseau and Andrea C. Arpaci-Dusseau
+- Original text of the Dining Philosophers Problem, Hierarchical ordering of sequential processes — Edsger W. Dijkstra (1971)
+- System Deadlocks — E. G. Coffman Jr. (1971)
 
-El agente de IA Sonnet, de Claude, se utilizó para ayudar en la estructuración del proyecto (carpetas y subcarpetas, así como su nomenclatura correcta). Ayuda indicando qué pruebas unitarias se podrían hacer. Traducción de todas las variables, funciones y comentarios al inglés. Así como la traducción de este README.
+---
+
+### 🤖 AI usage
+
+The AI agent Sonnet, from Claude, was used to help with the structuring of the project (folders and subfolders, as well as their correct naming). Help pointing out which unit tests could be made. Translation of all the variables, functions and comments into English. As well as the translation of this README.
+
+---
+
+<div align="center">
+
+### ✨ Note
+
+*This project was created as part of the 42 curriculum by [gabde-so](https://profile-v3.intra.42.fr/users/gabde-so)*
+
+![42](https://img.shields.io/badge/42-Codexion-000000?style=for-the-badge&logo=42&logoColor=white)
+
+</div>
